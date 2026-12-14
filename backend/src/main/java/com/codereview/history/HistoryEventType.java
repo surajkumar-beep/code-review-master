@@ -1,0 +1,14 @@
+package com.codereview.history;
+
+public enum HistoryEventType {
+    REVIEW_CREATED,
+    REVIEWER_ASSIGNED,
+    REVIEWER_REMOVED,
+    DECISION_SUBMITTED,
+    STATUS_CHANGED,
+    COMMENT_ADDED,
+    REPLY_ADDED,
+    THREAD_RESOLVED,
+    THREAD_REOPENED,
+    ATTACHMENT_ADDED
+}

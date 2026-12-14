@@ -1,0 +1,24 @@
+# Secrets: never commit these
+.env
+*.env
+.env.local
+
+# Local user uploads (profile pictures, attachments)
+uploads/
+backend/uploads/
+
+# IDE settings
+.idea/
+.vscode/
+*.iml
+
+# Build output
+target/
+backend/target/
+frontend/dist/
+frontend/node_modules/
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
