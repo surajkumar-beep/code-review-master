@@ -1,19 +1,21 @@
 import axios from 'axios';
 
 export const TOKEN_KEY = 'crp_token';
+const baseURL = import.meta.env.VITE_API_URL;
 
-export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-});
-
-api.interceptors.request.use((config) => {
+function attachToken(config) {
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
-});
+}
 
+export const rawApi = axios.create({ baseURL });
+rawApi.interceptors.request.use(attachToken);
+
+export const api = axios.create({ baseURL });
+api.interceptors.request.use(attachToken);
 api.interceptors.response.use(
   (response) => response.data.data,
   (error) => {
