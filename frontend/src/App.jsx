@@ -5,6 +5,8 @@ import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
+import MyProfilePage from './pages/profile/MyProfilePage';
+import UserProfilePage from './pages/profile/UserProfilePage';
 
 const Home = () => <h2>Dashboard comes in F13</h2>;
 
@@ -19,6 +21,8 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<Home />} />
+            <Route path="/profile" element={<MyProfilePage />} />
+            <Route path="/users/:id" element={<UserProfilePage />} />
           </Route>
         </Route>
       </Routes>

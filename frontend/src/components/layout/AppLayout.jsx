@@ -65,7 +65,6 @@ export default function AppLayout() {
             <span className="topbar-title">{pageTitle(location.pathname)}</span>
           </div>
           <div className="topbar-right">
-            <NotificationBell />
             <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Switch theme">
               <Icon name={theme === 'light' ? 'moon' : 'sun'} size={17} />
             </button>
