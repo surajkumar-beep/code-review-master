@@ -7,6 +7,9 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import MyProfilePage from './pages/profile/MyProfilePage';
 import UserProfilePage from './pages/profile/UserProfilePage';
+import ProjectsPage from './pages/projects/ProjectsPage';
+import ProjectDetailPage from './pages/projects/ProjectDetailPage';
+import GithubPage from './pages/github/GithubPage';
 
 const Home = () => <h2>Dashboard comes in F13</h2>;
 
@@ -23,6 +26,9 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/profile" element={<MyProfilePage />} />
             <Route path="/users/:id" element={<UserProfilePage />} />
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/projects/:id" element={<ProjectDetailPage />} />
+            <Route path="/github" element={<GithubPage />} />
           </Route>
         </Route>
       </Routes>
