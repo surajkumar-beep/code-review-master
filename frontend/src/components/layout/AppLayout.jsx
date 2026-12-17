@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import Sidebar from './Sidebar';
 import Icon from '../common/Icon';
+import NotificationBell from '../notifications/NotificationBell';
 import { initials } from '../../utils/format';
 
 const LINKS = [
@@ -65,6 +66,7 @@ export default function AppLayout() {
             <span className="topbar-title">{pageTitle(location.pathname)}</span>
           </div>
           <div className="topbar-right">
+            <NotificationBell />
             <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="Switch theme">
               <Icon name={theme === 'light' ? 'moon' : 'sun'} size={17} />
             </button>
