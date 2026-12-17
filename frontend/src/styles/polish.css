@@ -1,0 +1,236 @@
+/* =========================================================
+   Motion and polish layer. Loaded last, so it overrides
+   earlier rules. Animations use `translate` and `opacity`
+   only, so hover transforms on cards and buttons still work.
+   ========================================================= */
+
+@keyframes slideFromLeft {
+  from { opacity: 0; translate: -40px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes slideFromRight {
+  from { opacity: 0; translate: 40px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes scrollReveal {
+  from { opacity: 0; translate: 0 48px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes underlineGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes pop {
+  from { opacity: 0; scale: 0.6; }
+  to { opacity: 1; scale: 1; }
+}
+
+/* ---------- 1. Page load: content enters from the left, block by block ---------- */
+
+.page-enter > .page-stack > * {
+  animation: slideFromLeft 0.7s var(--ease-out) backwards;
+}
+.page-enter > .page-stack > :nth-child(1) { animation-delay: 0s; }
+.page-enter > .page-stack > :nth-child(2) { animation-delay: 0.08s; }
+.page-enter > .page-stack > :nth-child(3) { animation-delay: 0.16s; }
+.page-enter > .page-stack > :nth-child(4) { animation-delay: 0.24s; }
+.page-enter > .page-stack > :nth-child(5) { animation-delay: 0.32s; }
+.page-enter > .page-stack > :nth-child(6) { animation-delay: 0.4s; }
+.page-enter > .page-stack > :nth-child(7) { animation-delay: 0.48s; }
+.page-enter > .page-stack > :nth-child(n + 8) { animation-delay: 0.56s; }
+
+/* ---------- 2. Sidebar and top bar ---------- */
+
+.logo-mark { animation: pop 0.6s var(--ease-out) backwards; }
+.sidebar-head { animation: slideFromLeft 0.6s var(--ease-out) backwards; }
+.nav-section-label { animation: slideFromLeft 0.6s var(--ease-out) 0.1s backwards; }
+
+.side-nav > * { animation: slideFromLeft 0.6s var(--ease-out) backwards; }
+.side-nav > :nth-child(1) { animation-delay: 0.14s; }
+.side-nav > :nth-child(2) { animation-delay: 0.2s; }
+.side-nav > :nth-child(3) { animation-delay: 0.26s; }
+.side-nav > :nth-child(4) { animation-delay: 0.32s; }
+.side-nav > :nth-child(5) { animation-delay: 0.38s; }
+.side-nav > :nth-child(6) { animation-delay: 0.44s; }
+.side-nav > :nth-child(7) { animation-delay: 0.5s; }
+
+.sidebar-foot { animation: slideFromLeft 0.6s var(--ease-out) 0.55s backwards; }
+
+.topbar-left { animation: slideFromLeft 0.7s var(--ease-out) backwards; }
+.topbar-title { animation: pop 0.6s var(--ease-out) 0.2s backwards; }
+
+.topbar-right > * { animation: slideFromRight 0.7s var(--ease-out) backwards; }
+.topbar-right > :nth-child(1) { animation-delay: 0.1s; }
+.topbar-right > :nth-child(2) { animation-delay: 0.16s; }
+.topbar-right > :nth-child(3) { animation-delay: 0.22s; }
+
+/* ---------- 3. KPI cards, tables and lists: left to right ---------- */
+
+.kpi-grid > * { animation: slideFromLeft 0.7s var(--ease-out) backwards; }
+.kpi-grid > :nth-child(2) { animation-delay: 0.1s; }
+.kpi-grid > :nth-child(3) { animation-delay: 0.2s; }
+.kpi-grid > :nth-child(4) { animation-delay: 0.3s; }
+.kpi-grid > :nth-child(5) { animation-delay: 0.4s; }
+.kpi-link > .kpi-card { animation: none; }
+
+.data-table tbody tr { animation: slideFromLeft 0.55s var(--ease-out) backwards; }
+
+.row-item,
+.member-row,
+.finding,
+.chat-bubble,
+.bubble,
+.thread,
+.menu-row {
+  animation: slideFromLeft 0.5s var(--ease-out) backwards;
+}
+
+/* ---------- 4. Scroll-driven reveal while moving down the page ----------
+   Supported in Chrome and Edge. Other browsers keep the entrance animations above. */
+
+@supports (animation-timeline: view()) {
+  .panel,
+  .project-card,
+  .review-card,
+  .repo-card,
+  .thread,
+  .member-row,
+  .row-item,
+  .finding,
+  .diff-file,
+  .data-table tbody tr,
+  .tl-item {
+    animation: scrollReveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+}
+
+/* ---------- 5. Section headings: underline draws in ---------- */
+
+.panel-head > div > h3 {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0.35rem;
+}
+.panel-head > div > h3::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 36px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--text);
+  transform-origin: left;
+  animation: underlineGrow 0.8s var(--ease-out) 0.35s backwards;
+}
+
+/* ---------- 6. Search field: icon no longer overlaps the placeholder ----------
+   The base input rule has higher specificity than .user-search input,
+   so the padding is set here with !important. */
+
+.user-search input {
+  padding-left: 2.9rem !important;
+}
+.user-search-icon {
+  left: 1rem;
+}
+
+/* ---------- 7. Profile: cover removed, clean header ---------- */
+
+.profile-card-plain {
+  padding: 0;
+  overflow: hidden;
+}
+.profile-top {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  flex-wrap: wrap;
+  padding: 1.8rem 1.8rem 1.4rem;
+}
+.profile-top .profile-id {
+  flex: 1;
+  min-width: 220px;
+}
+.profile-card-plain .profile-avatar {
+  box-shadow: var(--shadow);
+}
+.profile-card-plain .profile-stats {
+  margin-top: 0;
+}
+.profile-card-plain .profile-extra {
+  padding: 1.4rem 1.8rem 1.8rem;
+}
+
+/* ---------- 8. History timeline: dots and text share one grid ---------- */
+
+.tl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tl-item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 0.85rem;
+  position: relative;
+  padding-bottom: 1.15rem;
+  animation: slideFromLeft 0.55s var(--ease-out) backwards;
+}
+.tl-item:last-child {
+  padding-bottom: 0;
+}
+.tl-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: 0.36rem;
+}
+.tl-rail::after {
+  content: '';
+  position: absolute;
+  top: 1.1rem;
+  bottom: -0.2rem;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--border-strong);
+}
+.tl-item:last-child .tl-rail::after {
+  display: none;
+}
+.tl-dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--text);
+  background: var(--bg);
+  transition: transform 0.35s var(--ease-out), background-color 0.35s var(--ease);
+}
+.tl-dot.latest {
+  background: var(--text);
+}
+.tl-item:hover .tl-dot {
+  transform: scale(1.3);
+}
+.tl-body p {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 0.95rem;
+}
+.tl-body small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}

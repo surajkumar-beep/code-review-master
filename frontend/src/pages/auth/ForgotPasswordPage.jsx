@@ -7,12 +7,13 @@ export default function ForgotPasswordPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = async (event) => {
+    const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
+    setMessage('');
     try {
-      const response = await forgotPassword(email);
-      setMessage(response ? 'If the email exists, a reset token has been sent.' : '');
+      await forgotPassword(email.trim());
+      setMessage('If the email exists, a reset token has been sent. Check your inbox.');
     } catch (err) {
       setError(err.message);
     }
@@ -26,7 +27,7 @@ export default function ForgotPasswordPage() {
           Email
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
-        {message && <p>{message}</p>}
+        {message && <p className="ok-note">{message}</p>}
         {error && <p className="error">{error}</p>}
         <button className="button" type="submit">Send reset token</button>
       </form>

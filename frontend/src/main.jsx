@@ -6,6 +6,8 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import './styles/global.css';
 import './styles/theme.css';
+import './styles/components.css';
+import './styles/polish.css';
 
 const queryClient = new QueryClient();
 
