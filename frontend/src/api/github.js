@@ -11,11 +11,14 @@ const toRepo = (r) => ({
 
 export const getGithubStatus = () => api.get('/api/github/status');
 
-export const connectGithub = (token) => api.post('/api/github/connect', { token });
-
 export const disconnectGithub = () => api.delete('/api/github/connect');
 
 export const listAvailableRepos = async () => {
   const repos = await api.get('/api/github/repositories');
   return repos.map(toRepo);
+};
+
+export const startGithubOAuth = async () => {
+  const data = await api.get('/api/github/oauth/start');
+  window.location.href = data.url;
 };

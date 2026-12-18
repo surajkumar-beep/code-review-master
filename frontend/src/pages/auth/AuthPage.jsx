@@ -100,6 +100,7 @@ function RegisterForm({ onSwitch }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -126,13 +127,18 @@ function RegisterForm({ onSwitch }) {
       <Field label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} required />
       <Field
         label="Password (8+ characters)"
-        type="password"
+        type={showPassword ? 'text' : 'password'}
         minLength={8}
         maxLength={72}
         autoComplete="new-password"
         value={password}
         onChange={setPassword}
         required
+        action={
+          <button type="button" className="field-action" onClick={() => setShowPassword((v) => !v)}>
+            {showPassword ? 'Hide' : 'Show'}
+          </button>
+        }
       />
       {error && <p className="error">{error}</p>}
       <button className="btn-primary" type="submit" disabled={loading}>

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { connectGithub, disconnectGithub, getGithubStatus, listAvailableRepos } from '../../api/github';
+import { disconnectGithub, getGithubStatus, listAvailableRepos, startGithubOAuth } from '../../api/github';
 import Icon from '../../components/common/Icon';
 import EmptyState from '../../components/common/EmptyState';
 import { SkeletonCard, SkeletonLines } from '../../components/common/Skeleton';
@@ -8,8 +9,10 @@ import { initials } from '../../utils/format';
 
 export default function GithubPage() {
   const queryClient = useQueryClient();
-  const [token, setToken] = useState('');
-  const [showToken, setShowToken] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [success, setSuccess] = useState('');
+  const [failure, setFailure] = useState('');
+  const [starting, setStarting] = useState(false);
 
   const status = useQuery({ queryKey: ['github-status'], queryFn: getGithubStatus });
   const repos = useQuery({
@@ -18,20 +21,37 @@ export default function GithubPage() {
     enabled: !!status.data?.connected,
   });
 
-  const refreshAll = () => {
-    queryClient.invalidateQueries({ queryKey: ['github-status'] });
-    queryClient.invalidateQueries({ queryKey: ['github-repos'] });
-  };
+  useEffect(() => {
+    if (params.get('connected')) {
+      setSuccess('GitHub connected successfully.');
+      queryClient.invalidateQueries({ queryKey: ['github-status'] });
+      queryClient.invalidateQueries({ queryKey: ['github-repos'] });
+      setParams({}, { replace: true });
+    } else if (params.get('error')) {
+      setFailure(params.get('error'));
+      setParams({}, { replace: true });
+    }
+  }, []);
 
-  const connect = useMutation({
-    mutationFn: () => connectGithub(token.trim()),
+  const disconnect = useMutation({
+    mutationFn: disconnectGithub,
     onSuccess: () => {
-      setToken('');
-      refreshAll();
+      queryClient.invalidateQueries({ queryKey: ['github-status'] });
+      queryClient.invalidateQueries({ queryKey: ['github-repos'] });
     },
   });
 
-  const disconnect = useMutation({ mutationFn: disconnectGithub, onSuccess: refreshAll });
+  const connect = async () => {
+    setFailure('');
+    setSuccess('');
+    setStarting(true);
+    try {
+      await startGithubOAuth();
+    } catch (err) {
+      setFailure(err.message);
+      setStarting(false);
+    }
+  };
 
   if (status.isLoading) return <SkeletonCard height={150} />;
   if (status.error) return <p className="error">{status.error.message}</p>;
@@ -47,6 +67,9 @@ export default function GithubPage() {
           <h1 className="page-title">GitHub</h1>
         </div>
       </div>
+
+      {success && <p className="ok-note">{success}</p>}
+      {failure && <p className="error">{failure}</p>}
 
       {connected ? (
         <section className="panel">
@@ -64,45 +87,20 @@ export default function GithubPage() {
               {disconnect.isPending ? <span className="spinner" /> : 'Disconnect'}
             </button>
           </div>
-          {disconnect.error && <p className="error">{disconnect.error.message}</p>}
         </section>
       ) : (
         <section className="panel">
           <div className="panel-head">
             <div>
               <h3>Connect your account</h3>
-              <p className="panel-sub">Use a fine-grained personal access token with read-only access</p>
+              <p className="panel-sub">Sign in with GitHub and approve access.</p>
             </div>
           </div>
-          <ol className="steps">
-            <li>Create a fine-grained token on GitHub under Developer settings.</li>
-            <li>Grant read-only access to Contents, Pull requests and Metadata.</li>
-            <li>Paste the token below and connect.</li>
-          </ol>
-          <form
-            className="form-stack"
-            style={{ marginTop: '1rem' }}
-            onSubmit={(e) => { e.preventDefault(); connect.mutate(); }}
-          >
-            <div className="token-field">
-              <input
-                type={showToken ? 'text' : 'password'}
-                placeholder="github_pat_…"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                required
-              />
-              <button type="button" className="field-action" onClick={() => setShowToken((v) => !v)}>
-                {showToken ? 'Hide' : 'Show'}
-              </button>
-            </div>
-            {connect.error && <p className="error">{connect.error.message}</p>}
-            <div className="row end">
-              <button className="btn" type="submit" disabled={connect.isPending || !token.trim()}>
-                {connect.isPending ? <span className="spinner" /> : 'Connect'}
-              </button>
-            </div>
-          </form>
+          <div className="row end">
+            <button className="btn" onClick={connect} disabled={starting}>
+              {starting ? <span className="spinner" /> : <><Icon name="external" size={15} /> Connect with GitHub</>}
+            </button>
+          </div>
         </section>
       )}
 
