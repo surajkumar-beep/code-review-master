@@ -1,6 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { listNotifications, markAllRead, markNotificationRead } from '../../api/notifications';
+import EmptyState from '../../components/common/EmptyState';
+import { SkeletonLines } from '../../components/common/Skeleton';
+import { dateTime } from '../../utils/format';
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
@@ -20,33 +23,48 @@ export default function NotificationsPage() {
     if (n.reviewRequestId) navigate(`/reviews/${n.reviewRequestId}`);
   };
 
+  const hasUnread = !!data?.some((n) => !n.read);
+
   return (
     <div className="page-stack">
-      <div className="row between">
-        <h2>Notifications</h2>
-        <button
-          className="button secondary"
-          onClick={() => readAll.mutate()}
-          disabled={!data?.some((n) => !n.read)}
-        >
+      <div className="page-head">
+        <div>
+          <p className="eyebrow">Inbox</p>
+          <h1 className="page-title">Notifications</h1>
+        </div>
+        <button type="button" className="btn ghost" onClick={() => readAll.mutate()} disabled={!hasUnread}>
           Mark all read
         </button>
       </div>
-      {isLoading && <p>Loading...</p>}
+
+      {isLoading && <SkeletonLines rows={4} />}
       {error && <p className="error">{error.message}</p>}
-      <div className="card">
-        <ul className="list">
-          {data?.map((n) => (
-            <li key={n.id} className={n.read ? '' : 'notification-unread'}>
-              {n.message} <span className="muted small">{new Date(n.createdAt).toLocaleString()}</span>{' '}
-              <button className="link-button" onClick={() => open(n)}>
+
+      {data?.length > 0 && (
+        <ul className="notif-list">
+          {data.map((n, i) => (
+            <li
+              key={n.id}
+              className={`notif-item ${n.read ? '' : 'is-unread'}`}
+              style={{ animationDelay: `${i * 0.05}s` }}
+            >
+              <div className="notif-main">
+                <span>{n.message}</span>
+                <small>{dateTime(n.createdAt)}</small>
+              </div>
+              <button type="button" className="btn sm ghost" onClick={() => open(n)}>
                 {n.reviewRequestId ? 'Open review' : 'Mark read'}
               </button>
             </li>
           ))}
-          {data && !data.length && <li className="muted">No notifications.</li>}
         </ul>
-      </div>
+      )}
+
+      {data && !data.length && (
+        <section className="panel">
+          <EmptyState icon="message" title="No notifications" text="Review requests, comments and decisions will show up here." />
+        </section>
+      )}
     </div>
   );
 }

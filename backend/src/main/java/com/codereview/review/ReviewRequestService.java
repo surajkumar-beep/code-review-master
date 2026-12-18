@@ -70,7 +70,8 @@ public class ReviewRequestService {
     public ReviewRequestResponse refresh(Long id, User actor) {
         ReviewRequest request = find(id);
         projectService.findAccessible(request.getRepository().getProject().getId(), actor);
-        String token = githubAccountService.requireToken(actor);
+        String token = githubAccountService.requireTokenForProject(actor,
+                request.getRepository().getProject().getId());
         GithubClient.GithubPullRequest pr = githubClient.fetchPullRequest(
                 token, request.getRepository().getFullName(), request.getPullNumber());
         applyPullRequest(request, pr);

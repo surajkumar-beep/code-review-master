@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDiff, getHistory, getReview, listAnalysis, listChat, listComments, listDecisions, refreshReview } from '../../api/reviews';
@@ -25,7 +25,11 @@ export default function ReviewDetailPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [target, setTarget] = useState(null);
-
+  const discussionRef = useRef(null);
+  const selectLine = (line) => {
+    setTarget(line);
+    discussionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const review = useQuery({ queryKey: ['review', id], queryFn: () => getReview(id) });
   const members = useQuery({
     queryKey: ['members', String(review.data?.projectId)],
@@ -112,7 +116,7 @@ export default function ReviewDetailPage() {
           <DiffViewer
             files={diff.data}
             commentCounts={commentCounts}
-            onSelectLine={setTarget}
+            onSelectLine={selectLine}
             target={target}
           />
         )}
@@ -133,13 +137,15 @@ export default function ReviewDetailPage() {
         isAuthor={isAuthor}
       />
 
-      <CommentsPanel
-        reviewId={id}
-        comments={comments.data || []}
-        target={target}
-        onClearTarget={() => setTarget(null)}
-        userId={user.id}
-      />
+      <div ref={discussionRef} style={{ scrollMarginTop: '5.5rem' }}>
+        <CommentsPanel
+          reviewId={id}
+          comments={comments.data || []}
+          target={target}
+          onClearTarget={() => setTarget(null)}
+          userId={user.id}
+        />
+      </div>
 
       <ChatPanel reviewId={id} messages={chat.data || []} userId={user.id} />
 

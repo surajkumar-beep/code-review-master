@@ -16,6 +16,7 @@ import Icon from '../../components/common/Icon';
 import EmptyState from '../../components/common/EmptyState';
 import { SkeletonCard, SkeletonLines } from '../../components/common/Skeleton';
 import { dateTime, initials } from '../../utils/format';
+import ErrorNotice from '../../components/common/ErrorNotice';
 
 const ROLE_LABEL = { PROJECT_MANAGER: 'Manager', DEVELOPER: 'Developer', REVIEWER: 'Reviewer' };
 const TABS = [['overview', 'Overview'], ['members', 'Members'], ['repos', 'Repositories'], ['reviews', 'Reviews'], ['stats', 'Stats']];
@@ -45,7 +46,7 @@ export default function ProjectDetailPage() {
           <p className="muted">{project.data.description || 'No description added yet.'}</p>
         </div>
         <span className="role-chip solid">
-          <span className="dot" /> Your role <strong>{roleText}</strong>
+          <span className="dot" /> Your role: <strong>{roleText}</strong>
         </span>
       </section>
 
@@ -409,7 +410,7 @@ function ReviewsTab({ projectId, projectName }) {
             {create.isPending ? <span className="spinner" /> : 'Create review'}
           </button>
         </form>
-        {create.error && <p className="error">{create.error.message}</p>}
+        <ErrorNotice error={create.error} />
       </section>
     </div>
   );

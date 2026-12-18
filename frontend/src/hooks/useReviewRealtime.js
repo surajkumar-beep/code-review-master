@@ -3,6 +3,7 @@ import { Client } from '@stomp/stompjs';
 import { TOKEN_KEY } from '../api/client';
 
 const WS_URL = `${import.meta.env.VITE_API_URL.replace(/^http/, 'ws')}/ws`;
+const HEARTBEAT_MS = 5000;
 
 export function useReviewRealtime(reviewId, onEvent) {
   const [presence, setPresence] = useState([]);
@@ -11,6 +12,14 @@ export function useReviewRealtime(reviewId, onEvent) {
   handler.current = onEvent;
 
   useEffect(() => {
+    let heartbeat = null;
+
+    const stop = () => {
+      clearInterval(heartbeat);
+      setConnected(false);
+      setPresence([]);
+    };
+
     const client = new Client({
       brokerURL: WS_URL,
       connectHeaders: { Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}` },
@@ -25,18 +34,25 @@ export function useReviewRealtime(reviewId, onEvent) {
             handler.current?.(event);
           }
         });
-        client.publish({ destination: `/app/review-requests/${reviewId}/join`, body: '' });
+        const join = () =>
+          client.publish({ destination: `/app/review-requests/${reviewId}/join`, body: '' });
+        join();
+        heartbeat = setInterval(join, HEARTBEAT_MS);
       },
-      onDisconnect: () => setConnected(false),
-      onStompError: () => setConnected(false),
-      onWebSocketClose: () => setConnected(false),
+      onDisconnect: stop,
+      onStompError: stop,
+      onWebSocketClose: stop,
     });
+
     client.activate();
+
     return () => {
+      clearInterval(heartbeat);
       if (client.connected) {
         client.publish({ destination: `/app/review-requests/${reviewId}/leave`, body: '' });
       }
       client.deactivate();
+      setPresence([]);
     };
   }, [reviewId]);
 

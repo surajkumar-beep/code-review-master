@@ -74,9 +74,10 @@ public class ReviewRequestController {
                                                              Authentication authentication) {
         User actor = actor(authentication);
         ReviewRequestResponse data = reviewRequestService.assignReviewer(id, request, actor);
+        User reviewer = userService.getById(request.userId());
         notificationService.notifyReviewAssigned(id, request.userId());
         historyService.record(reviewRequestService.requestOf(id), actor, HistoryEventType.REVIEWER_ASSIGNED,
-                actor.getFullName() + " assigned a reviewer (user " + request.userId() + ")");
+                actor.getFullName() + " assigned a reviewer (" + reviewer.getFullName() + ")");
         return ApiResponse.ok("Reviewer assigned", data);
     }
 
@@ -85,9 +86,10 @@ public class ReviewRequestController {
                                                              @PathVariable Long userId,
                                                              Authentication authentication) {
         User actor = actor(authentication);
+        User reviewer = userService.getById(userId);
         ReviewRequestResponse data = reviewRequestService.removeReviewer(id, userId, actor);
         historyService.record(reviewRequestService.requestOf(id), actor, HistoryEventType.REVIEWER_REMOVED,
-                actor.getFullName() + " removed a reviewer (user " + userId + ")");
+                actor.getFullName() + " removed a reviewer (" + reviewer.getFullName() + ")");
         return ApiResponse.ok("Reviewer removed", data);
     }
 

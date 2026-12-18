@@ -70,6 +70,8 @@ public class ProjectService {
     public void delete(Long projectId, User actor) {
         Project project = findProject(projectId);
         requireManager(project, actor);
+        memberRepository.deleteAll(memberRepository.findByProjectId(projectId));
+        memberRepository.flush();
         projectRepository.delete(project);
     }
 

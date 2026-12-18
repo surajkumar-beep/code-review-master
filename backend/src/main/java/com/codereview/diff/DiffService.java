@@ -27,9 +27,10 @@ public class DiffService {
     public List<DiffFile> filesFor(Long reviewRequestId, User actor) {
         ReviewRequest request = reviewRequestRepository.findById(reviewRequestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Review request", reviewRequestId));
-        projectService.findAccessible(request.getRepository().getProject().getId(), actor);
+        Long projectId = request.getRepository().getProject().getId();
+        projectService.findAccessible(projectId, actor);
 
-        String token = githubAccountService.requireToken(actor);
+        String token = githubAccountService.requireTokenForProject(actor, projectId);
         return githubClient.listPullFiles(token, request.getRepository().getFullName(), request.getPullNumber())
                 .stream()
                 .map(file -> new DiffFile(
