@@ -1,5 +1,7 @@
 package com.codereview.auth;
 
+import com.codereview.common.dto.ApiResponse;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,6 +44,16 @@ public class SocialAuthController {
                                                @RequestParam(required = false) String state,
                                                @RequestParam(required = false) String error) {
         return finish(error, () -> socialAuthService.loginWithGithub(code, state));
+    }
+
+    @GetMapping("/google/url")
+    public ApiResponse<Map<String, String>> googleUrl() {
+        return ApiResponse.ok(Map.of("url", socialAuthService.googleAuthorizeUrl()));
+    }
+
+    @GetMapping("/github/url")
+    public ApiResponse<Map<String, String>> githubUrl() {
+        return ApiResponse.ok(Map.of("url", socialAuthService.githubAuthorizeUrl()));
     }
 
     private ResponseEntity<Void> finish(String error, Supplier<String> login) {
