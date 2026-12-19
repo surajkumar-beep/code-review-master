@@ -1,15 +1,20 @@
 import { api, TOKEN_KEY } from './client';
 
-export async function register(data) {
-  const result = await api.post('/api/auth/register', data);
+function saveSession(result) {
   localStorage.setItem(TOKEN_KEY, result.token);
   return result.user;
 }
 
+export function register(data) {
+  return api.post('/api/auth/register', data);
+}
+
+export async function verifyEmail(email, otp) {
+  return saveSession(await api.post('/api/auth/verify-email', { email, otp }));
+}
+
 export async function login(data) {
-  const result = await api.post('/api/auth/login', data);
-  localStorage.setItem(TOKEN_KEY, result.token);
-  return result.user;
+  return saveSession(await api.post('/api/auth/login', data));
 }
 
 export function logout() {
@@ -20,8 +25,8 @@ export function forgotPassword(email) {
   return api.post('/api/auth/forgot-password', { email });
 }
 
-export function resetPassword(token, newPassword) {
-  return api.post('/api/auth/reset-password', { token, newPassword });
+export function resetPassword(email, otp, newPassword) {
+  return api.post('/api/auth/reset-password', { email, otp, newPassword });
 }
 
 export function fetchMe() {

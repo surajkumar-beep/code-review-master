@@ -1,10 +1,11 @@
 package com.codereview.auth.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 
 public record ResetPasswordRequest(
-        @NotBlank String token,
-        @NotBlank @Size(min = 8, max = 72) String newPassword
-) {
+        @NotBlank @Email String email,
+        @NotBlank @Pattern(regexp = "^\\d{6}$", message = "The code must be 6 digits") String otp,
+        @NotBlank String newPassword) {
 }

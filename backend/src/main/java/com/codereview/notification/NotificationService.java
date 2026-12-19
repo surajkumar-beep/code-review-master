@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
 public class NotificationService {
 
     private static final Pattern MENTION = Pattern.compile("@([A-Za-z0-9._-]+)");
+    private static final String APP_NAME = "Code Master";
 
     private final NotificationRepository notificationRepository;
     private final ReviewRequestRepository reviewRequestRepository;
@@ -54,7 +55,7 @@ public class NotificationService {
                 continue;
             }
             if (names.contains(localPart(recipient.getEmail()))) {
-                deliver(recipient, NotificationType.MENTION,
+                saveInApp(recipient, NotificationType.MENTION,
                         author.getFullName() + " mentioned you in \"" + request.getTitle() + "\"", request);
             }
         }
@@ -65,8 +66,27 @@ public class NotificationService {
         ReviewRequest request = findRequest(reviewRequestId);
         User reviewer = userRepository.findById(reviewerId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", reviewerId));
-        deliver(reviewer, NotificationType.REVIEW_ASSIGNED,
-                "You were assigned to review \"" + request.getTitle() + "\"", request);
+
+        String projectName = request.getRepository().getProject().getName();
+        String message = "You were assigned to review \"" + request.getTitle() + "\"";
+        String emailBody = "Hi " + reviewer.getFullName() + ",\n\n"
+                + "You have been assigned to review pull request #" + request.getPullNumber()
+                + " \"" + request.getTitle() + "\" in the project \"" + projectName + "\".\n\n"
+                + "Log in to " + APP_NAME + " to review the changes.";
+
+        saveAndEmail(reviewer, NotificationType.REVIEW_ASSIGNED, message, request,
+                APP_NAME + ": you were assigned a review", emailBody);
+    }
+
+    @Transactional
+    public void notifyMemberAdded(User recipient, String projectName, String roleLabel, String addedByName) {
+        String message = "You were added to the project \"" + projectName + "\" as " + roleLabel;
+        String emailBody = "Hi " + recipient.getFullName() + ",\n\n"
+                + addedByName + " added you to the project \"" + projectName + "\" as " + roleLabel + ".\n\n"
+                + "Log in to " + APP_NAME + " to get started.";
+
+        saveAndEmail(recipient, NotificationType.MEMBER_ADDED, message, null,
+                APP_NAME + ": you were added to a project", emailBody);
     }
 
     @Transactional
@@ -76,7 +96,7 @@ public class NotificationService {
         if (author.getId().equals(reviewerId)) {
             return;
         }
-        deliver(author, NotificationType.DECISION_SUBMITTED,
+        saveInApp(author, NotificationType.DECISION_SUBMITTED,
                 reviewerName + " marked \"" + request.getTitle() + "\" as " + decision.name(), request);
     }
 
@@ -88,7 +108,7 @@ public class NotificationService {
         User rootAuthor = root.getAuthor();
 
         if (!rootAuthor.getId().equals(replier.getId())) {
-            deliver(rootAuthor, NotificationType.REPLY,
+            saveInApp(rootAuthor, NotificationType.REPLY,
                     replier.getFullName() + " replied to your comment in \"" + request.getTitle() + "\"", request);
         }
         notifyMentions(request, body, replier);
@@ -108,7 +128,7 @@ public class NotificationService {
         participants.remove(actor.getId());
 
         for (User recipient : participants.values()) {
-            deliver(recipient, NotificationType.THREAD_RESOLVED,
+            saveInApp(recipient, NotificationType.THREAD_RESOLVED,
                     actor.getFullName() + " resolved a thread in \"" + request.getTitle() + "\"", request);
         }
     }
@@ -140,9 +160,14 @@ public class NotificationService {
         return unread.size();
     }
 
-    private void deliver(User recipient, NotificationType type, String message, ReviewRequest request) {
+    private void saveInApp(User recipient, NotificationType type, String message, ReviewRequest request) {
         notificationRepository.save(new Notification(recipient, type, message, request));
-        emailService.send(recipient.getEmail(), "Code Review notification", message);
+    }
+
+    private void saveAndEmail(User recipient, NotificationType type, String message,
+                              ReviewRequest request, String subject, String emailBody) {
+        notificationRepository.save(new Notification(recipient, type, message, request));
+        emailService.send(recipient.getEmail(), subject, emailBody);
     }
 
     private ReviewRequest findRequest(Long id) {

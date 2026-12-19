@@ -61,6 +61,8 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password",
+                                "/api/auth/verify-email",
+                                "/api/auth/oauth/**",
                                 "/api/github/oauth/callback",
                                 "/error",
                                 "/ws",

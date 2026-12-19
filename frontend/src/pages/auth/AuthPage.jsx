@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { register } from '../../api/auth';
+import Modal from '../../components/common/Modal';
+import { PASSWORD_RULE, isStrongPassword } from '../../utils/password';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
 const COPY = {
   login: {
@@ -35,6 +40,10 @@ function Field({ label, action, onChange, ...props }) {
       </span>
     </label>
   );
+}
+
+function startSocialLogin(provider) {
+  window.location.href = `${API_URL}/api/auth/oauth/${provider}/start`;
 }
 
 function LoginForm({ onSwitch }) {
@@ -86,6 +95,17 @@ function LoginForm({ onSwitch }) {
       <button className="btn-primary" type="submit" disabled={loading}>
         {loading ? <span className="spinner" /> : 'Sign in'}
       </button>
+
+      <div className="oauth-divider"><span>or continue with</span></div>
+      <div className="oauth-buttons">
+        <button type="button" className="oauth-btn" onClick={() => startSocialLogin('google')}>
+          <span className="oauth-mark">Google</span>
+        </button>
+        <button type="button" className="oauth-btn" onClick={() => startSocialLogin('github')}>
+          <span className="oauth-mark">GitHub</span>
+        </button>
+      </div>
+
       <p className="switch-row">
         New to Code Master?{' '}
         <button type="button" className="switch-link" onClick={onSwitch}>Create an account</button>
@@ -95,21 +115,58 @@ function LoginForm({ onSwitch }) {
 }
 
 function RegisterForm({ onSwitch }) {
-  const { signUp } = useAuth();
+  const { verifyEmail } = useAuth();
   const navigate = useNavigate();
+  const [step, setStep] = useState('details');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [popup, setPopup] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const submit = async (event) => {
+  const sendCode = async (event) => {
+    event.preventDefault();
+    setError('');
+    if (!isStrongPassword(password)) {
+      setPopup(PASSWORD_RULE);
+      return;
+    }
+    setLoading(true);
+    try {
+      await register({ fullName: fullName.trim(), email: email.trim(), password });
+      setNotice(`A 6-digit code has been sent to ${email.trim()}.`);
+      setStep('code');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resendCode = async () => {
+    setError('');
+    setNotice('');
+    setLoading(true);
+    try {
+      await register({ fullName: fullName.trim(), email: email.trim(), password });
+      setNotice('A new code has been sent.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const confirmCode = async (event) => {
     event.preventDefault();
     setError('');
     setLoading(true);
     try {
-      await signUp(fullName.trim(), email.trim(), password);
+      await verifyEmail(email.trim(), code);
       navigate('/');
     } catch (err) {
       setError(err.message);
@@ -117,38 +174,81 @@ function RegisterForm({ onSwitch }) {
     }
   };
 
+  const changeDetails = () => {
+    setStep('details');
+    setCode('');
+    setError('');
+    setNotice('');
+  };
+
   return (
-    <form className="auth-form" onSubmit={submit}>
-      <div>
-        <h2>Create account</h2>
-        <span className="underline" />
-      </div>
-      <Field label="Full name" maxLength={100} value={fullName} onChange={setFullName} required />
-      <Field label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} required />
-      <Field
-        label="Password (8+ characters)"
-        type={showPassword ? 'text' : 'password'}
-        minLength={8}
-        maxLength={72}
-        autoComplete="new-password"
-        value={password}
-        onChange={setPassword}
-        required
-        action={
-          <button type="button" className="field-action" onClick={() => setShowPassword((v) => !v)}>
-            {showPassword ? 'Hide' : 'Show'}
+    <>
+      {step === 'details' ? (
+        <form className="auth-form" onSubmit={sendCode}>
+          <div>
+            <h2>Create account</h2>
+            <span className="underline" />
+          </div>
+          <Field label="Full name" maxLength={100} value={fullName} onChange={setFullName} required />
+          <Field label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} required />
+          <Field
+            label="Password"
+            type={showPassword ? 'text' : 'password'}
+            maxLength={72}
+            autoComplete="new-password"
+            value={password}
+            onChange={setPassword}
+            required
+            action={
+              <button type="button" className="field-action" onClick={() => setShowPassword((v) => !v)}>
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            }
+          />
+          {error && <p className="error">{error}</p>}
+          <button className="btn-primary" type="submit" disabled={loading}>
+            {loading ? <span className="spinner" /> : 'Send verification code'}
           </button>
-        }
-      />
-      {error && <p className="error">{error}</p>}
-      <button className="btn-primary" type="submit" disabled={loading}>
-        {loading ? <span className="spinner" /> : 'Create account'}
-      </button>
-      <p className="switch-row">
-        Already have an account?{' '}
-        <button type="button" className="switch-link" onClick={onSwitch}>Sign in</button>
-      </p>
-    </form>
+          <p className="switch-row">
+            Already have an account?{' '}
+            <button type="button" className="switch-link" onClick={onSwitch}>Sign in</button>
+          </p>
+        </form>
+      ) : (
+        <form className="auth-form" onSubmit={confirmCode}>
+          <div>
+            <h2>Verify email</h2>
+            <span className="underline" />
+          </div>
+          {notice && <p className="ok-note">{notice}</p>}
+          <Field
+            label="6-digit code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={code}
+            onChange={(value) => setCode(value.replace(/\D/g, ''))}
+            required
+          />
+          {error && <p className="error">{error}</p>}
+          <button className="btn-primary" type="submit" disabled={loading || code.length !== 6}>
+            {loading ? <span className="spinner" /> : 'Verify and continue'}
+          </button>
+          <p className="switch-row">
+            <button type="button" className="switch-link" onClick={resendCode} disabled={loading}>Resend code</button>
+            {' · '}
+            <button type="button" className="switch-link" onClick={changeDetails}>Change details</button>
+          </p>
+        </form>
+      )}
+
+      <Modal open={!!popup} onClose={() => setPopup('')} title="Weak password">
+        <p className="alert-text">{popup}</p>
+        <div className="row end modal-actions">
+          <button type="button" className="btn" onClick={() => setPopup('')}>Got it</button>
+        </div>
+      </Modal>
+    </>
   );
 }
 

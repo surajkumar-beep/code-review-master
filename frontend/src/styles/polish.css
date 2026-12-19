@@ -214,3 +214,58 @@
 .glass-orb {
   display: none;
 } 
+
+.data-table th.right,
+.data-table td.right {
+  text-align: center;  
+}
+
+.oauth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.3rem 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.oauth-divider::before,
+.oauth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.oauth-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.oauth-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font: 500 1.05rem 'Inter', sans-serif;
+  cursor: pointer;
+  transition: background-color 0.3s var(--ease), transform 0.3s var(--ease-out);
+}
+.oauth-btn:hover {
+  background: var(--hover);
+  transform: translateY(-1px);
+}
+.oauth-mark {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.auth-page > .auth-card {
+  width: 100%;
+  max-width: 440px;
+  margin: 0;
+}

@@ -2,6 +2,7 @@ package com.codereview.project;
 
 import com.codereview.common.exception.BusinessException;
 import com.codereview.common.exception.ResourceNotFoundException;
+import com.codereview.notification.NotificationService;
 import com.codereview.project.dto.AddMemberRequest;
 import com.codereview.project.dto.ChangeMemberRoleRequest;
 import com.codereview.project.dto.CreateProjectRequest;
@@ -28,6 +29,7 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository memberRepository;
     private final UserService userService;
+    private final NotificationService notificationService;
 
     @Transactional
     public ProjectResponse create(CreateProjectRequest request, User actor) {
@@ -93,6 +95,11 @@ public class ProjectService {
             throw new BusinessException(HttpStatus.CONFLICT, "User is already a member of this project");
         }
         ProjectMember member = memberRepository.save(new ProjectMember(project, user, request.projectRole()));
+        notificationService.notifyMemberAdded(
+                user,
+                project.getName(),
+                roleLabel(request.projectRole()),
+                actor.getFullName());
         return MemberResponse.from(member);
     }
 
@@ -166,6 +173,14 @@ public class ProjectService {
 
     private BusinessException forbidden() {
         return new BusinessException(HttpStatus.FORBIDDEN, "You do not have permission for this project");
+    }
+
+    private String roleLabel(ProjectRole role) {
+        return switch (role) {
+            case PROJECT_MANAGER -> "Project Manager";
+            case DEVELOPER -> "Developer";
+            case REVIEWER -> "Reviewer";
+        };
     }
 
     private String trimToNull(String value) {

@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { TOKEN_KEY } from '../api/client';
 import * as authApi from '../api/auth';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -24,23 +26,26 @@ export function AuthProvider({ children }) {
 
   const signIn = async (email, password) => {
     const loggedIn = await authApi.login({ email, password });
+    queryClient.clear();
     setUser(loggedIn);
     return loggedIn;
   };
 
-  const signUp = async (fullName, email, password) => {
-    const created = await authApi.register({ fullName, email, password });
-    setUser(created);
-    return created;
+  const verifyEmail = async (email, otp) => {
+    const verified = await authApi.verifyEmail(email, otp);
+    queryClient.clear();
+    setUser(verified);
+    return verified;
   };
 
   const signOut = () => {
     authApi.logout();
+    queryClient.clear();
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, verifyEmail, signOut }}>
       {children}
     </AuthContext.Provider>
   );

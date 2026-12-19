@@ -5,5 +5,6 @@ public enum NotificationType {
     REVIEW_ASSIGNED,
     DECISION_SUBMITTED,
     REPLY,
-    THREAD_RESOLVED
+    THREAD_RESOLVED,
+    MEMBER_ADDED
 }

@@ -16,12 +16,14 @@ import NotificationsPage from './pages/notifications/NotificationsPage';
 import MyProfilePage from './pages/profile/MyProfilePage';
 import UserProfilePage from './pages/profile/UserProfilePage';
 import AdminPage from './pages/admin/AdminPage';
+import OAuthCallbackPage from './pages/auth/OAuthCallbackPage';
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />

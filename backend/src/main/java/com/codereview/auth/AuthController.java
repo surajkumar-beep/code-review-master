@@ -5,6 +5,7 @@ import com.codereview.auth.dto.ForgotPasswordRequest;
 import com.codereview.auth.dto.LoginRequest;
 import com.codereview.auth.dto.RegisterRequest;
 import com.codereview.auth.dto.ResetPasswordRequest;
+import com.codereview.auth.dto.VerifyOtpRequest;
 import com.codereview.common.dto.ApiResponse;
 import com.codereview.user.UserService;
 import com.codereview.user.dto.UserResponse;
@@ -28,10 +29,15 @@ public class AuthController {
     private final UserService userService;
 
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        AuthResponse data = authService.register(request);
+    public ResponseEntity<ApiResponse<Void>> register(@Valid @RequestBody RegisterRequest request) {
+        authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok("Registration successful", data));
+                .body(ApiResponse.ok("Verification code sent to your email", null));
+    }
+
+    @PostMapping("/verify-email")
+    public ApiResponse<AuthResponse> verifyEmail(@Valid @RequestBody VerifyOtpRequest request) {
+        return ApiResponse.ok("Email verified", authService.verifyEmail(request));
     }
 
     @PostMapping("/login")
@@ -42,7 +48,7 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public ApiResponse<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.forgotPassword(request);
-        return ApiResponse.ok("If the email exists, a reset token has been generated", null);
+        return ApiResponse.ok("If the email exists, a code has been sent", null);
     }
 
     @PostMapping("/reset-password")
