@@ -130,8 +130,9 @@ function RegisterForm({ onSwitch }) {
   const [popup, setPopup] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const sendCode = async (event) => {
+    const sendCode = async (event) => {
     event.preventDefault();
+    if (loading) return;
     setError('');
     if (!isStrongPassword(password)) {
       setPopup(PASSWORD_RULE);
@@ -143,7 +144,11 @@ function RegisterForm({ onSwitch }) {
       setNotice(`A 6-digit code has been sent to ${email.trim()}.`);
       setStep('code');
     } catch (err) {
-      setError(err.message);
+      setError(
+        err.status === 409
+          ? 'This email already has an account. Please sign in instead.'
+          : err.message
+      );
     } finally {
       setLoading(false);
     }

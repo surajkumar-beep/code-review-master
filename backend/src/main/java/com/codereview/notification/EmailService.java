@@ -1,20 +1,22 @@
 package com.codereview.notification;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class EmailService {
 
-    private final JavaMailSender mailSender;
+    private static final String BREVO_URL = "https://api.brevo.com/v3/smtp/email";
+
+    private final RestClient restClient = RestClient.create();
 
     @Value("${app.mail.enabled:false}")
     private boolean enabled;
@@ -22,20 +24,29 @@ public class EmailService {
     @Value("${app.mail.from}")
     private String from;
 
+    @Value("${BREVO_API_KEY:}")
+    private String apiKey;
+
     @Async
     public void send(String to, String subject, String text) {
         if (!enabled) {
             return;
         }
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(from);
-            message.setTo(to);
-            message.setSubject(subject);
-            message.setText(text);
-            mailSender.send(message);
-        } catch (MailException ex) {
-            log.warn("Could not send notification email to {}: {}", to, ex.getMessage());
+            restClient.post()
+                    .uri(BREVO_URL)
+                    .header("api-key", apiKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of(
+                            "sender", Map.of("email", from, "name", "Code Master"),
+                            "to", List.of(Map.of("email", to)),
+                            "subject", subject,
+                            "textContent", text))
+                    .retrieve()
+                    .toBodilessEntity();
+            log.info("Email sent to {}", to);
+        } catch (Exception ex) {
+            log.error("Email to {} FAILED: {}", to, ex.toString());
         }
     }
 }

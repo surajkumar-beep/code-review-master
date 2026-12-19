@@ -19,10 +19,13 @@ api.interceptors.request.use(attachToken);
 api.interceptors.response.use(
   (response) => response.data.data,
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    if (status === 401) {
       localStorage.removeItem(TOKEN_KEY);
     }
     const message = error.response?.data?.message || 'Something went wrong. Please try again.';
-    return Promise.reject(new Error(message));
+    const err = new Error(message);
+    err.status = status;
+    return Promise.reject(err);
   }
 );
