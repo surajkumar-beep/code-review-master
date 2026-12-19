@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { register } from '../../api/auth';
+import { api } from '../../api/client';
 import Modal from '../../components/common/Modal';
 import { PASSWORD_RULE, isStrongPassword } from '../../utils/password';
 
@@ -42,8 +43,9 @@ function Field({ label, action, onChange, ...props }) {
   );
 }
 
-function startSocialLogin(provider) {
-  window.location.href = `${API_URL}/api/auth/oauth/${provider}/start`;
+async function startSocialLogin(provider) {
+  const data = await api.get(`/api/auth/oauth/${provider}/url`);
+  window.location.href = data.url;
 }
 
 function LoginForm({ onSwitch }) {
