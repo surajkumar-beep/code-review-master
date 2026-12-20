@@ -120,6 +120,7 @@ function RegisterForm({ onSwitch }) {
   const { verifyEmail } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState('details');
+  const [pendingToken, setPendingToken] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -130,9 +131,8 @@ function RegisterForm({ onSwitch }) {
   const [popup, setPopup] = useState('');
   const [loading, setLoading] = useState(false);
 
-    const sendCode = async (event) => {
+  const submitDetails = async (event) => {
     event.preventDefault();
-    if (loading) return;
     setError('');
     if (!isStrongPassword(password)) {
       setPopup(PASSWORD_RULE);
@@ -140,15 +140,17 @@ function RegisterForm({ onSwitch }) {
     }
     setLoading(true);
     try {
-      await register({ fullName: fullName.trim(), email: email.trim(), password });
+      const result = await register({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password,
+        pendingToken,
+      });
+      setPendingToken(result.pendingToken);
       setNotice(`A 6-digit code has been sent to ${email.trim()}.`);
       setStep('code');
     } catch (err) {
-      setError(
-        err.status === 409
-          ? 'This email already has an account. Please sign in instead.'
-          : err.message
-      );
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -159,7 +161,13 @@ function RegisterForm({ onSwitch }) {
     setNotice('');
     setLoading(true);
     try {
-      await register({ fullName: fullName.trim(), email: email.trim(), password });
+      const result = await register({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password,
+        pendingToken,
+      });
+      setPendingToken(result.pendingToken);
       setNotice('A new code has been sent.');
     } catch (err) {
       setError(err.message);
@@ -191,7 +199,7 @@ function RegisterForm({ onSwitch }) {
   return (
     <>
       {step === 'details' ? (
-        <form className="auth-form" onSubmit={sendCode}>
+        <form className="auth-form" onSubmit={submitDetails}>
           <div>
             <h2>Create account</h2>
             <span className="underline" />
@@ -214,7 +222,7 @@ function RegisterForm({ onSwitch }) {
           />
           {error && <p className="error">{error}</p>}
           <button className="btn-primary" type="submit" disabled={loading}>
-            {loading ? <span className="spinner" /> : 'Create account'}
+            {loading ? <span className="spinner" /> : 'Send verification code'}
           </button>
           <p className="switch-row">
             Already have an account?{' '}

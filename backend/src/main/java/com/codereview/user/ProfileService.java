@@ -43,7 +43,14 @@ public class ProfileService {
     @Transactional
     public ProfileResponse updateProfile(Long userId, UpdateProfileRequest request) {
         UserProfile profile = getOrCreate(userId);
-
+        User user = profile.getUser();
+        if (request.fullName() != null) {
+            String name = request.fullName().trim();
+            if (name.isEmpty()) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "Name cannot be empty");
+            }
+            user.setFullName(name);
+        }
         if (request.bio() != null) {
             profile.setBio(request.bio().trim());
         }
@@ -59,8 +66,7 @@ public class ProfileService {
             profile.getSkills().clear();
             profile.getSkills().addAll(cleaned);
         }
-
-        return ProfileResponse.from(profile.getUser(), profile);
+        return ProfileResponse.from(user, profile);
     }
 
     @Transactional

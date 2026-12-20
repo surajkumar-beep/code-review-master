@@ -27,6 +27,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +37,7 @@ public class AuthService {
     private static final String VERIFY_SUBJECT = "Code Master email verification";
     private static final String RESET_SUBJECT = "Code Master password reset";
     private final UserRepository userRepository;
+    private final PendingRegistrationRepository pendingRepository;
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -43,36 +45,74 @@ public class AuthService {
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
-    public void register(RegisterRequest request) {
+    public String register(RegisterRequest request) {
         if (!PasswordPolicy.isValid(request.password())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, PasswordPolicy.MESSAGE);
         }
         String email = normalizeEmail(request.email());
-        Optional<User> existing = userRepository.findByEmail(email);
-
-        if (existing.isPresent()) {
-            if (existing.get().isEnabled()) {
-                throw new BusinessException(HttpStatus.CONFLICT, "Email is already registered");
-            }
-            sendOtp(existing.get(), VERIFY_SUBJECT, "Your verification code for Code Master.");
-            return;
+        if (userRepository.existsByEmail(email)) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "This email is already registered. Please sign in instead.");
         }
 
-        User user = new User(request.fullName().trim(), email, passwordEncoder.encode(request.password()));
-        user.setEnabled(false);
-        userRepository.save(user);
-        sendOtp(user, VERIFY_SUBJECT, "Your verification code for Code Master.");
+        String token = request.pendingToken() == null ? "" : request.pendingToken().trim();
+        PendingRegistration current = token.isEmpty()
+                ? null
+                : pendingRepository.findByToken(token).orElse(null);
+
+        Optional<PendingRegistration> sameEmail = pendingRepository.findByEmail(email);
+        if (sameEmail.isPresent() && (current == null || !sameEmail.get().getId().equals(current.getId()))) {
+            if (sameEmail.get().getExpiresAt().isAfter(Instant.now())) {
+                throw new BusinessException(HttpStatus.CONFLICT,
+                        "A sign-up for this email is already in progress. Check your inbox for the code, "
+                                + "or wait a few minutes and try again.");
+            }
+            pendingRepository.delete(sameEmail.get());
+            pendingRepository.flush();
+        }
+
+        PendingRegistration pending = current != null ? current : new PendingRegistration();
+        if (current == null) {
+            pending.setToken(UUID.randomUUID().toString());
+        }
+        pending.setEmail(email);
+        pending.setFullName(request.fullName().trim());
+        pending.setPasswordHash(passwordEncoder.encode(request.password()));
+        sendNewCode(pending, VERIFY_SUBJECT, "Your verification code for Code Master.");
+        pendingRepository.save(pending);
+        return pending.getToken();
+    }
+
+    @Transactional
+    public void resendVerificationCode(ForgotPasswordRequest request) {
+        pendingRepository.findByEmail(normalizeEmail(request.email()))
+                .ifPresent(pending -> {
+                    sendNewCode(pending, VERIFY_SUBJECT, "Your verification code for Code Master.");
+                    pendingRepository.save(pending);
+                });
     }
 
     @Transactional
     public AuthResponse verifyEmail(VerifyOtpRequest request) {
-        PasswordResetToken token = findValidOtp(request.email(), request.otp());
-        User user = token.getUser();
-        if (user.isEnabled()) {
+        String email = normalizeEmail(request.email());
+        PendingRegistration pending = pendingRepository.findByEmail(email)
+                .orElseThrow(this::invalidOtp);
+
+        if (pending.getExpiresAt().isBefore(Instant.now())
+                || !pending.getOtpHash().equals(otpHash(email, request.otp()))) {
             throw invalidOtp();
         }
-        token.setUsed(true);
+        if (userRepository.existsByEmail(email)) {
+            pendingRepository.delete(pending);
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "This email is already registered. Please sign in instead.");
+        }
+
+        User user = new User(pending.getFullName(), email, pending.getPasswordHash());
         user.setEnabled(true);
+        user.setEmailVerified(true);
+        userRepository.save(user);
+        pendingRepository.delete(pending);
         return buildAuthResponse(user);
     }
 
@@ -83,9 +123,13 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw invalidCredentials();
         }
+        if (!user.isEmailVerified()) {
+            throw new BusinessException(HttpStatus.FORBIDDEN,
+                    "Please verify your email first, or sign in with Google or GitHub using this email.");
+        }
         if (!user.isEnabled()) {
             throw new BusinessException(HttpStatus.FORBIDDEN,
-                    "Please verify your email first. Sign up again with the same email to get a new code.");
+                    "This account has been disabled. Please contact an administrator.");
         }
         return buildAuthResponse(user);
     }
@@ -93,8 +137,15 @@ public class AuthService {
     @Transactional
     public void forgotPassword(ForgotPasswordRequest request) {
         userRepository.findByEmail(normalizeEmail(request.email()))
-                .filter(User::isEnabled)
-                .ifPresent(user -> sendOtp(user, RESET_SUBJECT, "Your password reset code for Code Master."));
+                .filter(user -> user.isEnabled() && user.isEmailVerified())
+                .ifPresent(user -> {
+                    String code = generateCode();
+                    Instant expiresAt = Instant.now().plus(OTP_MINUTES, ChronoUnit.MINUTES);
+                    tokenRepository.save(new PasswordResetToken(user, otpHash(user.getEmail(), code), expiresAt));
+                    emailService.send(user.getEmail(), RESET_SUBJECT,
+                            "Your password reset code for Code Master. Your code is " + code
+                                    + ". It expires in " + OTP_MINUTES + " minutes.");
+                });
     }
 
     @Transactional
@@ -104,18 +155,18 @@ public class AuthService {
         }
         PasswordResetToken token = findValidOtp(request.email(), request.otp());
         User user = token.getUser();
-        if (!user.isEnabled()) {
+        if (!user.isEnabled() || !user.isEmailVerified()) {
             throw invalidOtp();
         }
         token.setUsed(true);
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
     }
 
-    private void sendOtp(User user, String subject, String purpose) {
-        String code = String.format("%06d", secureRandom.nextInt(1_000_000));
-        Instant expiresAt = Instant.now().plus(OTP_MINUTES, ChronoUnit.MINUTES);
-        tokenRepository.save(new PasswordResetToken(user, otpHash(user.getEmail(), code), expiresAt));
-        emailService.send(user.getEmail(), subject,
+    private void sendNewCode(PendingRegistration pending, String subject, String purpose) {
+        String code = generateCode();
+        pending.setOtpHash(otpHash(pending.getEmail(), code));
+        pending.setExpiresAt(Instant.now().plus(OTP_MINUTES, ChronoUnit.MINUTES));
+        emailService.send(pending.getEmail(), subject,
                 purpose + " Your code is " + code + ". It expires in " + OTP_MINUTES + " minutes.");
     }
 
@@ -133,6 +184,10 @@ public class AuthService {
 
     private AuthResponse buildAuthResponse(User user) {
         return new AuthResponse(jwtService.generateToken(user.getEmail()), UserResponse.from(user));
+    }
+
+    private String generateCode() {
+        return String.format("%06d", secureRandom.nextInt(1_000_000));
     }
 
     private String normalizeEmail(String email) {

@@ -33,6 +33,9 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = true;
+
     public User(String fullName, String email, String passwordHash) {
         this.fullName = fullName;
         this.email = email;
