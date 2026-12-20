@@ -222,7 +222,7 @@ function RegisterForm({ onSwitch }) {
           />
           {error && <p className="error">{error}</p>}
           <button className="btn-primary" type="submit" disabled={loading}>
-            {loading ? <span className="spinner" /> : 'Send verification code'}
+            {loading ? <span className="spinner" /> : 'Create Account'}
           </button>
           <p className="switch-row">
             Already have an account?{' '}
